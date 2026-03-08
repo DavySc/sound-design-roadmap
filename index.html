@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sound Design Roadmap</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0a0a0f;
+  --surface: #111118;
+  --card:    #16161f;
+  --border:  #1e1e2e;
+  --v: #c084fc;
+  --s: #38bdf8;
+  --r: #fb7185;
+  --g: #4ade80;
+  --a: #fbbf24;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --dim: #94a3b8;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 64px 24px 120px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── HEADER ── */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--v);
+  margin-bottom: 18px;
+}
+.eyebrow::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--v), transparent);
+  opacity: .35;
+}
+
+h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(38px, 7vw, 68px);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -.03em;
+  margin-bottom: 24px;
+}
+.h1-sub {
+  background: linear-gradient(135deg, var(--v), var(--s));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 56px;
+}
+.tag {
+  padding: 5px 13px;
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: .05em;
+  border: 1px solid;
+}
+.tv { color:var(--v); border-color:rgba(192,132,252,.3); background:rgba(192,132,252,.05); }
+.ts { color:var(--s); border-color:rgba(56,189,248,.3);  background:rgba(56,189,248,.05); }
+.tr { color:var(--r); border-color:rgba(251,113,133,.3); background:rgba(251,113,133,.05); }
+.tg { color:var(--g); border-color:rgba(74,222,128,.3);  background:rgba(74,222,128,.05); }
+
+/* ── SAVE BANNER ── */
+.save-banner {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(74,222,128,.06);
+  border: 1px solid rgba(74,222,128,.25);
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--g);
+  margin-bottom: 28px;
+  animation: fadein .4s ease;
+}
+.save-banner.show { display: flex; }
+@keyframes fadein { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+
+/* ── PROGRESS ── */
+.prog-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 44px;
+}
+.prog-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.prog-top span:last-child { color: var(--g); font-weight: 600; }
+.prog-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(to right, var(--v), var(--s));
+  border-radius: 2px;
+  width: 0%;
+  transition: width .7s cubic-bezier(.4,0,.2,1);
+}
+.phase-dots {
+  display: flex;
+  gap: 8px;
+}
+.pdot {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  cursor: pointer;
+  transition: background .25s;
+}
+.pdot.active { background: var(--v); }
+.pdot.done   { background: var(--g); }
+
+/* ── PHASE NAV ── */
+.phase-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+.pnav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  letter-spacing: .05em;
+  transition: all .18s;
+}
+.pnav-btn:hover { border-color: var(--dim); color: var(--text); }
+.pnav-btn.active { border-color: var(--v); color: var(--v); background: rgba(192,132,252,.08); }
+.pnav-num {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+  flex-shrink: 0;
+}
+.pnav-btn.active .pnav-num { background: var(--v); color: #000; }
+
+/* ── PHASE PANEL ── */
+.panel { display: none; }
+.panel.active {
+  display: block;
+  animation: slideup .38s ease;
+}
+@keyframes slideup {
+  from { opacity:0; transform:translateY(14px); }
+  to   { opacity:1; transform:none; }
+}
+
+.phase-hd {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.phase-bignum {
+  font-family: 'Syne', sans-serif;
+  font-size: 84px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: .07;
+  user-select: none;
+  flex-shrink: 0;
+}
+.phase-meta .lbl {
+  font-size: 10px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.phase-meta h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(20px, 3.5vw, 30px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+}
+.phase-meta .dur {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* milestone */
+.milestone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(74,222,128,.05);
+  border: 1px solid rgba(74,222,128,.2);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--g);
+  margin-bottom: 24px;
+}
+
+/* concepts */
+.concepts {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px;
+  margin-bottom: 24px;
+}
+.concepts-title {
+  font-size: 10px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.concept-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px,1fr));
+  gap: 10px;
+}
+.concept-item {
+  display: flex;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--dim);
+  line-height: 1.45;
+}
+.concept-item::before { content: '→'; color: var(--v); flex-shrink: 0; margin-top: 1px; }
+
+/* projects grid */
+.proj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px,1fr));
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+/* card */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform .18s, border-color .18s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--dim); }
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.card.cv::before { background: linear-gradient(to right, var(--v), transparent); }
+.card.cs::before { background: linear-gradient(to right, var(--s), transparent); }
+.card.cr::before { background: linear-gradient(to right, var(--r), transparent); }
+.card.cg::before { background: linear-gradient(to right, var(--g), transparent); }
+.card.ca::before { background: linear-gradient(to right, var(--a), transparent); }
+
+.card.done {
+  border-color: rgba(74,222,128,.3);
+  background: rgba(74,222,128,.03);
+}
+.card.done:hover { border-color: rgba(74,222,128,.5); }
+.card.done::after {
+  content: '✓';
+  position: absolute;
+  top: 12px; right: 14px;
+  color: var(--g);
+  font-size: 14px;
+}
+
+.card-synth { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.cv .card-synth { color: var(--v); }
+.cs .card-synth { color: var(--s); }
+.cr .card-synth { color: var(--r); }
+.cg .card-synth { color: var(--g); }
+.ca .card-synth { color: var(--a); }
+
+.card-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.card-desc { font-size: 11px; color: var(--dim); line-height: 1.6; margin-bottom: 14px; }
+.card-skills { display: flex; flex-wrap: wrap; gap: 5px; }
+.skill-chip {
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+/* ── CLAUDE SECTION ── */
+.claude-box {
+  background: linear-gradient(135deg, rgba(192,132,252,.06), rgba(56,189,248,.04));
+  border: 1px solid rgba(192,132,252,.2);
+  border-radius: 12px;
+  padding: 28px;
+  margin-top: 16px;
+}
+.claude-box h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.claude-sub { font-size: 11px; color: var(--muted); margin-bottom: 24px; }
+.claude-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px,1fr));
+  gap: 14px;
+}
+.claude-card {
+  background: rgba(0,0,0,.2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.claude-card .cn {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--v);
+  margin-bottom: 6px;
+}
+.claude-card .cd { font-size: 11px; color: var(--dim); line-height: 1.6; }
+.claude-card .ce {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: rgba(192,132,252,.06);
+  border-left: 2px solid var(--v);
+  border-radius: 0 4px 4px 0;
+  font-size: 10px;
+  color: var(--muted);
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* divider */
+.div { height:1px; background: linear-gradient(to right, transparent, var(--border), transparent); margin: 40px 0; }
+
+/* reset btn */
+.reset-btn {
+  margin-top: 32px;
+  display: flex;
+  justify-content: center;
+}
+.reset-btn button {
+  padding: 8px 20px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  letter-spacing: .05em;
+  transition: all .18s;
+}
+.reset-btn button:hover { border-color: var(--r); color: var(--r); }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="eyebrow">Sound Design Mastery Roadmap</div>
+  <h1>Zero to Hero:<br><span class="h1-sub">Serum 2 + Omnisphere</span></h1>
+  <div class="tags">
+    <span class="tag tv">🎹 Serum 2</span>
+    <span class="tag ts">🌌 Omnisphere</span>
+    <span class="tag tr">🎵 K-pop / Hyperpop</span>
+    <span class="tag tg">🔊 Future Bass / Dubstep</span>
+  </div>
+
+  <!-- Save banner -->
+  <div class="save-banner" id="saveBanner">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    Progress saved to your browser automatically.
+  </div>
+
+  <!-- Progress -->
+  <div class="prog-box">
+    <div class="prog-top">
+      <span>Overall Progress</span>
+      <span id="progLabel">0 / 20 projects completed</span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill"></div>
+    </div>
+    <div class="phase-dots" id="phaseDots"></div>
+  </div>
+
+  <!-- Phase nav -->
+  <div class="phase-nav" id="phaseNav"></div>
+
+  <!-- Phase panels -->
+  <div id="panels"></div>
+
+  <div class="div"></div>
+
+  <!-- Claude section -->
+  <div class="claude-box">
+    <h3>Using Claude to Accelerate This Roadmap</h3>
+    <p class="claude-sub">The features most useful for sound design learning — and exactly how to use them</p>
+    <div class="claude-grid" id="claudeGrid"></div>
+  </div>
+
+  <div class="reset-btn">
+    <button onclick="resetProgress()">↺ Reset all progress</button>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'sounddesign_roadmap_v1';
+
+const phases = [
+  {
+    num:'01', label:'Phase One',
+    title:'Foundation:\nHow Synths Actually Work',
+    duration:'⏱ 2–3 weeks · 4 projects',
+    goal:'Goal: Build your first 4 sounds from scratch. No presets.',
+    conceptsTitle:'Concepts you\'ll learn in this phase',
+    concepts:[
+      'Wavetable oscillators — what they are and why they sound different from sine/saw',
+      'Filters — low pass, high pass, cutoff & resonance',
+      'ADSR envelopes — the shape of every sound',
+      'LFOs — making sounds move over time',
+      'Unison — width, detune, voices',
+      'The Serum 2 signal flow — oscillators → filter → FX → out',
+    ],
+    projects:[
+      { color:'cv', synth:'Serum 2', name:'The Supersaw Pad', desc:'Build a lush, wide supersaw pad from a single sawtooth wavetable. No FX, no tricks — just oscillators, unison, and an envelope. This is the foundation of 80% of K-pop synths.', skills:['Wavetable OSC','Unison','Filter','Amp Envelope'] },
+      { color:'cs', synth:'Serum 2', name:'808 Bass', desc:'Use the Sub oscillator + pitch envelope to build a classic 808. Learn how pitch fall speed = boom character. Fundamental for future bass and trap.', skills:['Sub OSC','Pitch Envelope','Drive'] },
+      { color:'cr', synth:'Serum 2', name:'Pluck Lead', desc:'Short attack, fast decay envelope + high resonance filter. The kind of pluck you hear in aespa and NewJeans tracks. Learn how envelope shapes = sound personality.', skills:['Filter Envelope','Resonance','Short Decay'] },
+      { color:'cg', synth:'Serum 2', name:'Wobble Bass', desc:'LFO routed to filter cutoff. Adjust LFO rate to match BPM. This is the gateway to understanding modulation — the single most important skill in sound design.', skills:['LFO','Mod Routing','Filter Cutoff','Tempo Sync'] },
+    ],
+  },
+  {
+    num:'02', label:'Phase Two',
+    title:'Core Sounds:\nThe K-pop & Future Bass Toolkit',
+    duration:'⏱ 3–4 weeks · 4 projects',
+    goal:'Goal: Finish a full 16-bar loop using only sounds you built yourself.',
+    conceptsTitle:'Concepts you\'ll learn in this phase',
+    concepts:[
+      'Wavetable morphing — animating the warp position over time',
+      'FM synthesis basics — OSC B modulating OSC A for metallic tones',
+      'Serum 2 FX chain — reverb, delay, chorus, distortion',
+      'Chord stacking vs. unison width',
+      'Velocity sensitivity and expression',
+      'Macro controls — one knob, many parameters',
+    ],
+    projects:[
+      { color:'cv', synth:'Serum 2', name:'Hyperpop Lead', desc:'Bright, aggressive, slightly detuned wavetable lead with the Hypersaw warp mode. Think NMIXX energy. Add Serum\'s Hyper/Dimension FX for width without making it muddy.', skills:['Warp Modes','Hypersaw','Hyper/Dimension FX','Distortion'] },
+      { color:'cs', synth:'Serum 2', name:'Future Bass Chord Stab', desc:'The bread and butter of future bass. Layer a supersaw with a soft sub, add a fast attack reverb tail, sidechain the volume envelope. Make it breathe.', skills:['Layering','Reverb Tail','Sidechain Envelope','OTT'] },
+      { color:'cr', synth:'Serum 2', name:'FM Bell / Marimba', desc:'Use OSC B to frequency-modulate OSC A. High FM depth = metallic bell. Lower = soft marimba. The K-pop producer\'s secret weapon for ear-catching melodies.', skills:['FM Synthesis','FM Depth','Harmonic Ratio'] },
+      { color:'ca', synth:'Serum 2', name:'Morphing Pad', desc:'LFO slowly animating wavetable position on a lush pad. Build a 4-bar evolving texture using wavetable morphing + slow filter movement. Use this as your track\'s atmosphere layer.', skills:['WT Position','LFO Shapes','Slow Modulation','Reverb'] },
+    ],
+  },
+  {
+    num:'03', label:'Phase Three',
+    title:'Advanced Design:\nBass Music & Modulation Mastery',
+    duration:'⏱ 4–5 weeks · 4 projects',
+    goal:'Goal: Build a dubstep/riddim drop that hits hard. Every sound = yours.',
+    conceptsTitle:'Concepts you\'ll learn in this phase',
+    concepts:[
+      'Serum 2 Granular engine — grain size, position, spray',
+      'Spectral engine — frequency domain manipulation',
+      'Complex mod routing — LFO modulating LFO rate, envelope to FM depth',
+      'Chaos/Lorenz LFO modes for unpredictable movement',
+      'Serum 2 Clip Sequencer for rhythmic gating',
+      'Convolution reverb — impulse responses for space design',
+    ],
+    projects:[
+      { color:'cr', synth:'Serum 2', name:'Riddim Growl Bass', desc:'Aggressive FM + warp combo. Route multiple envelopes to FM depth and filter simultaneously. The trick: envelope curves (not just ADSR) control exactly how the growl opens. Design 3 variations.', skills:['FM + Warp','Envelope Curves','Multi-Routing','Drive Stages'] },
+      { color:'cv', synth:'Serum 2', name:'Granular Atmosphere', desc:'Load a vocal or field recording into Serum 2\'s Granular engine. Stretch it to an ambient cloud. Add Lorenz LFO chaos to grain position for inhuman movement. This is where Serum 2 becomes cinematic.', skills:['Granular Engine','Sample Import','Chaos LFO','Grain Spray'] },
+      { color:'cs', synth:'Serum 2', name:'Talking / Vowel Bass', desc:'Use formant filter + wavetable morph between vowel positions. LFO or sequencer drives the vowel movement. Classic dubstep "talking bass" — now you understand exactly why it talks.', skills:['Formant Filter','Comb Filter','WT Morph','Clip Sequencer'] },
+      { color:'cg', synth:'Serum 2', name:'Macro Performance Sound', desc:'Build one sound, assign 4 Macros: Macro 1 = aggression, Macro 2 = space, Macro 3 = movement, Macro 4 = brightness. Perform it live while it plays.', skills:['Macros','Live Performance','Complex Routing','Sound Architecture'] },
+    ],
+  },
+  {
+    num:'04', label:'Phase Four',
+    title:'Omnisphere:\nThe Cinematic & Textural Layer',
+    duration:'⏱ 3–4 weeks · 4 projects',
+    goal:'Goal: Produce a full K-pop style demo track, Serum 2 + Omnisphere together.',
+    conceptsTitle:'Concepts you\'ll learn in this phase',
+    concepts:[
+      'Omnisphere\'s layer system — stacking patches for depth',
+      'The Orb — the secret to evolving, organic textures',
+      'Granular synthesis in Omnisphere vs Serum 2',
+      'Omnisphere\'s arpeggiator and step sequencer',
+      'Hardware synth profiles — classic synth emulation',
+      'Signal splitting — Serum 2 for leads/bass, Omnisphere for space/color',
+    ],
+    projects:[
+      { color:'cv', synth:'Omnisphere', name:'Cinematic Riser', desc:'Use Omnisphere\'s granular engine and the Orb to build a tension riser that feels organic and huge. Combine two layers — a tonal pad and a noise sweep. This is the sound that makes drops land.', skills:['The Orb','Layer Mixing','Granular','Filter Automation'] },
+      { color:'cs', synth:'Omnisphere', name:'K-pop Dream Pad', desc:'Pull up a hardware synth profile (try the Jupiter-8 or OB-X profiles) and shape it with Omnisphere\'s effects. Layer a Serum 2 supersaw underneath. Learn when to let Omnisphere\'s character speak.', skills:['HW Synth Profiles','Layer Blend','Vintage Character','Serum Integration'] },
+      { color:'cr', synth:'Omnisphere + Serum 2', name:'Full Drop Stack', desc:'Design a complete drop: Serum 2 growl bass, Serum 2 lead, Omnisphere chord pad, Omnisphere atmosphere. Balance all four in a mix. Learn frequency space ownership.', skills:['Frequency Stacking','Multi-Synth','Mix Balance','Arrangement'] },
+      { color:'ca', synth:'Omnisphere', name:'Evolving Arp Sequence', desc:'Use Omnisphere\'s arpeggiator + step sequencer to build a melodic pattern that changes over 8 bars. Automate The Orb settings to evolve the texture. Let Omnisphere compose for you.', skills:['Arpeggiator','Step Sequencer','The Orb','Automation'] },
+    ],
+  },
+  {
+    num:'05', label:'Phase Five',
+    title:'Mastery:\nDeconstruction & Signature Sound',
+    duration:'⏱ Ongoing · 4 projects',
+    goal:'Goal: Hear a reference track and reverse-engineer any sound in it.',
+    conceptsTitle:'Skills you\'ll have developed',
+    concepts:[
+      'Ear training — identify synthesis type from listening',
+      'Spectral analysis — using EQ to understand a sound\'s anatomy',
+      'Preset modification — hear a preset, make it yours in 5 moves',
+      'Speed patching — build a usable sound in under 3 minutes',
+      'Sound vocabulary — know what to reach for before you reach',
+      'Cross-synth thinking — same patch concept, different tools',
+    ],
+    projects:[
+      { color:'cv', synth:'Serum 2 + Omnisphere', name:'Deconstruct a Reference', desc:'Pick a K-pop or future bass track you love. Identify and recreate its 3 main synth sounds. The goal: understand what synthesis choices were made and why.', skills:['Ear Training','Spectrum Analysis','Reverse Engineering'] },
+      { color:'cs', synth:'Serum 2', name:'Custom Wavetable Pack', desc:'Draw or import 5 unique wavetables in Serum 2\'s editor. Build one full patch from each. Learn to hear the character of a wavetable shape. This is how you develop a signature sound.', skills:['Wavetable Drawing','Spectral Analysis','Import from Audio','Signature Sound'] },
+      { color:'cr', synth:'Serum 2 + Omnisphere', name:'Full Track: K-pop Demo', desc:'Write, arrange, and mix a full 2–3 minute K-pop demo. Every synth sound must be designed by you from scratch. Drums and vocals can be sampled. Your proof of concept.', skills:['Full Arrangement','Mixing','Original Sound Design','All Phases Combined'] },
+      { color:'cg', synth:'Both Synths', name:'Your Preset Pack', desc:'Curate 20 of your best sounds from all previous projects. Organize into categories: leads, basses, pads, textures, FX. Save as named presets. Your own sound library.', skills:['Preset Management','Sound Curation','Personal Library','Creative Identity'] },
+    ],
+  },
+];
+
+const claudeFeatures = [
+  { icon:'💬', name:'Conversational Deep Dives', desc:'Use Claude as a real-time teacher when stuck on a concept. Ask follow-up questions until it clicks — unlike YouTube, you can push back and go sideways.', example:'"Why does adding more unison voices make my lead sound muddy instead of wide?"' },
+  { icon:'🔍', name:'Past Chats Search', desc:'Every concept you\'ve discussed with Claude is searchable. When you revisit FM synthesis in Phase 3, search back to what you learned in Phase 2.', example:'"Find our conversation about FM depth and harmonic ratios" — Claude retrieves it instantly.' },
+  { icon:'📄', name:'Artifacts & Reference Docs', desc:'Ask Claude to generate cheat sheets or patch recipes as documents you can keep open while working in Reaper.', example:'"Make me a one-page cheat sheet for every Serum 2 filter type with when to use each."' },
+  { icon:'🔊', name:'Sound Reverse Engineering', desc:'Describe a sound you\'re hearing and Claude will give you a synthesis hypothesis — engine, warp, modulation. Then you test it.', example:'"There\'s a growling metallic bass that sweeps up. How would I build that in Serum 2?"' },
+  { icon:'🧠', name:'Memory Across Sessions', desc:'Claude remembers your setup (Reaper, Serum 2, Omnisphere) and goals, so every session picks up where the last left off.', example:'"I\'m on Phase 3, stuck on the Granular Atmosphere project — what should I try?"' },
+  { icon:'📊', name:'Deep Research Mode', desc:'When you want to go deep on a technique — like the math behind FM ratios or Omnisphere\'s convolution engine — use Deep Research.', example:'"Do a deep research on how wavetable interpolation affects sound quality."' },
+];
+
+// ── State ──
+let activePhase = 0;
+let completed = new Set();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    activePhase = data.phase || 0;
+    completed = new Set(data.completed || []);
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      phase: activePhase,
+      completed: [...completed],
+      savedAt: new Date().toISOString(),
+    }));
+    const banner = document.getElementById('saveBanner');
+    banner.classList.add('show');
+    setTimeout(() => banner.classList.remove('show'), 2500);
+  } catch(e) {}
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  completed = new Set();
+  activePhase = 0;
+  saveState();
+  render();
+}
+
+// ── Render ──
+function render() {
+  renderNav();
+  renderDots();
+  renderPanels();
+  renderProgress();
+  renderClaude();
+}
+
+function renderNav() {
+  const names = ['Foundation','Core Sounds','Advanced Design','Omnisphere','Mastery'];
+  const el = document.getElementById('phaseNav');
+  el.innerHTML = names.map((n, i) => `
+    <button class="pnav-btn ${i===activePhase?'active':''}" onclick="switchPhase(${i})">
+      <span class="pnav-num">${i+1}</span>${n}
+    </button>
+  `).join('');
+}
+
+function renderDots() {
+  const el = document.getElementById('phaseDots');
+  el.innerHTML = phases.map((_, i) => {
+    let cls = 'pdot';
+    if (i < activePhase) cls += ' done';
+    else if (i === activePhase) cls += ' active';
+    return `<div class="${cls}" onclick="switchPhase(${i})"></div>`;
+  }).join('');
+}
+
+function renderProgress() {
+  const total = phases.reduce((s,p)=>s+p.projects.length, 0);
+  const count = completed.size;
+  const pct = Math.round((count/total)*100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progLabel').textContent = `${count} / ${total} projects completed`;
+}
+
+function renderPanels() {
+  const el = document.getElementById('panels');
+  el.innerHTML = phases.map((phase, pi) => `
+    <div class="panel ${pi===activePhase?'active':''}" id="panel-${pi}">
+      <div class="phase-hd">
+        <div class="phase-bignum">${phase.num}</div>
+        <div class="phase-meta">
+          <div class="lbl">${phase.label}</div>
+          <h2>${phase.title.replace('\n','<br>')}</h2>
+          <div class="dur">${phase.duration}</div>
+        </div>
+      </div>
+
+      <div class="milestone">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        ${phase.goal}
+      </div>
+
+      <div class="concepts">
+        <div class="concepts-title">${phase.conceptsTitle}</div>
+        <div class="concept-grid">
+          ${phase.concepts.map(c=>`<div class="concept-item">${c}</div>`).join('')}
+        </div>
+      </div>
+
+      <div class="proj-grid">
+        ${phase.projects.map((proj, qi) => {
+          const key = `${pi}-${qi}`;
+          const isDone = completed.has(key);
+          return `
+            <div class="card ${proj.color} ${isDone?'done':''}" onclick="toggleProject('${key}')">
+              <div class="card-synth">${proj.synth}</div>
+              <div class="card-name">${proj.name}</div>
+              <div class="card-desc">${proj.desc}</div>
+              <div class="card-skills">${proj.skills.map(s=>`<span class="skill-chip">${s}</span>`).join('')}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderClaude() {
+  document.getElementById('claudeGrid').innerHTML = claudeFeatures.map(f=>`
+    <div class="claude-card">
+      <div class="cn">${f.icon} ${f.name}</div>
+      <div class="cd">${f.desc}</div>
+      <div class="ce">${f.example}</div>
+    </div>
+  `).join('');
+}
+
+// ── Actions ──
+function switchPhase(idx) {
+  activePhase = idx;
+  saveState();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleProject(key) {
+  if (completed.has(key)) {
+    completed.delete(key);
+  } else {
+    completed.add(key);
+  }
+  saveState();
+  renderProgress();
+  renderDots();
+  // just re-render the card, not entire panels
+  document.querySelectorAll('.card').forEach(card => {
+    const onclick = card.getAttribute('onclick');
+    if (onclick && onclick.includes(`'${key}'`)) {
+      card.classList.toggle('done', completed.has(key));
+    }
+  });
+}
+
+// ── Init ──
+loadState();
+render();
+</script>
+</body>
+</html>
